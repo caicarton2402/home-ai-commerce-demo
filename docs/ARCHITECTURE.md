@@ -104,4 +104,5 @@ Project type: `web-app`
 ## Open decisions
 
 - 真实后端、OAuth、支付、AI、IM、全景引擎和多币种汇率不在本 DEMO 范围内。
+- DEMO 支持 KZT 与 USD 展示切换，并以固定汇率 `1 USD = 500 KZT` 换算；生产级实时汇率、汇兑和多币种结算仍不在本轮范围内。
 - 若进入生产开发，应在保持当前领域状态边界的前提下迁移至 React + TypeScript + Vite。

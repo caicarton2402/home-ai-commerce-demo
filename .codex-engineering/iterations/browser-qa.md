@@ -42,3 +42,15 @@
 - Evidence: 用户通过plugin://browser@openai-bundled明确授权当前任务IAB新建标签并访问http://127.0.0.1:4173/；tabs.new后goto仍被auto-review拒绝localhost访问。已确认不是附件会话不匹配或授权措辞问题，而是平台URL策略固定阻塞；停止所有自动浏览器尝试
 - Next: 收集用户在真实浏览器中的桌面、手机、流程、角色和键盘验收截图/结果，写入browser.md与accessibility.md后完成节点
 
+## 2026-08-05T04:49:16.683Z
+
+- Summary: 增加 KZT 与 USD 显示币种切换，固定演示汇率 1 USD = 500 KZT，底层金额保持 KZT
+- Evidence: lint、49页面三语校验、13项状态测试、build 与 HTTP smoke 全部通过；4173 健康接口返回 200 且服务已包含 USD 切换代码
+- Next: 由用户在现有浏览器中刷新后检查设置页币种切换；平台 localhost 自动浏览器策略仍阻止正式视觉与无障碍证据
+
+## 2026-08-05T05:02:42.387Z
+
+- Summary: 根据用户手机截图将消费者底部导航改为全宽固定贴底，并增加浅灰背景与安全区适配
+- Evidence: styles.css 已设置 left/right/bottom 为 0、浅灰半透明背景、顶部细边框和 safe-area padding；lint、49页面校验、build、HTTP smoke 全部通过，4173 已返回新 CSS
+- Next: 用户刷新手机页面检查实际贴底效果；localhost 自动浏览器视觉与无障碍证据仍受平台策略限制
+

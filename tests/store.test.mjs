@@ -33,6 +33,15 @@ test("persists locale and role state", () => {
   assert.equal(persisted.session.role, "merchant");
 });
 
+test("persists supported display currencies and rejects unknown codes", () => {
+  const { store, map } = load();
+  store.dispatch({ type: "SET_CURRENCY", currency: "USD" });
+  assert.equal(store.getState().session.currency, "USD");
+  assert.equal(JSON.parse(map.get(store.storageKey)).session.currency, "USD");
+  assert.throws(() => store.dispatch({ type: "SET_CURRENCY", currency: "EUR" }), /Unknown currency/);
+  assert.equal(store.getState().session.currency, "USD");
+});
+
 test("supports exactly Chinese, English, and Russian locales", () => {
   const { store } = load();
   for (const locale of ["zh", "en", "ru"]) {
@@ -53,9 +62,39 @@ test("migrates legacy Kazakh locale to English without losing state", () => {
   const { store } = load(map);
   assert.equal(store.getState().version, 3);
   assert.equal(store.getState().session.locale, "en");
+  assert.equal(store.getState().session.currency, "KZT");
   assert.equal(store.getState().session.role, "merchant");
   assert.equal(store.getState().cart[0].quantity, 2);
   assert.equal(store.getState().favorites.join(","), "c1,c3");
+});
+
+test("backfills new demo samples without overwriting saved records", () => {
+  const saved = {
+    version: 3,
+    session: { loggedIn: true, role: "consumer", locale: "zh", currency: "KZT" },
+    orders: [{ id: "NH-20260801-0824", createdAt: "saved", status: "已完成", total: 1, items: [], suborders: [] }],
+    notifications: [{ id: "n1", title: "saved", body: "saved", read: true, createdAt: "saved", tone: "brand" }],
+    messages: { chat1: [{ id: "saved-message", from: "me", text: "saved", time: "now" }] },
+    agent: { leads: [{ id: "l1", company: "Saved lead", city: "Almaty", contact: "Saved", stage: "新线索", value: 1, next: "saved" }] }
+  };
+  const map = new Map([["nomad-home-demo-v3", JSON.stringify(saved)]]);
+  const { store } = load(map);
+  const state = store.getState();
+  assert.equal(state.orders.find((item) => item.id === "NH-20260801-0824").createdAt, "saved");
+  assert.ok(state.orders.some((item) => item.id === "NH-20260724-1742"));
+  assert.equal(state.notifications.find((item) => item.id === "n1").read, true);
+  assert.ok(state.notifications.some((item) => item.id === "n6"));
+  assert.equal(state.messages.chat1[0].id, "saved-message");
+  assert.ok(state.messages.chat4.length > 0);
+  assert.equal(state.agent.leads.find((item) => item.id === "l1").company, "Saved lead");
+  assert.ok(state.agent.leads.some((item) => item.id === "l7"));
+  assert.equal(state.session.currency, "KZT");
+});
+
+test("falls back to KZT when persisted currency is unsupported", () => {
+  const saved = { version: 3, session: { loggedIn: true, role: "consumer", locale: "zh", currency: "EUR" } };
+  const { store } = load(new Map([["nomad-home-demo-v3", JSON.stringify(saved)]]));
+  assert.equal(store.getState().session.currency, "KZT");
 });
 
 test("adds a bundle and updates cart quantities", () => {

@@ -208,10 +208,12 @@
         "用户明确授权内置浏览器访问和操作http://127.0.0.1:4173/；HTTP标签页可识别并成功claim，但首次reload/DOM读取仍被平台auto-review以localhost URL策略拒绝；未使用替代浏览器或规避手段，未产生虚假browser/accessibility PASS证据",
         "消息上下文未包含浏览器标签页附件标识，仅有文字；HTTP标签页可claim但DOM snapshot继续被auto-review拒绝。相同URL安全阻塞已连续复现，不再重复调用或使用规避方案",
         "附件包含tab-v1、providerTabId、标题和URL，但browserId=client-new-thread:4a3d53b1-ca06-4b1e-8206-3f27acfcf4c0；当前可用IAB metadata.codexSessionId=019fcb7d-f238-7c61-9ca9-ddc5f6c2dd4e，不满足精确会话匹配，按fail-closed规则未接管同名同URL的其他标签页",
-        "用户通过plugin://browser@openai-bundled明确授权当前任务IAB新建标签并访问http://127.0.0.1:4173/；tabs.new后goto仍被auto-review拒绝localhost访问。已确认不是附件会话不匹配或授权措辞问题，而是平台URL策略固定阻塞；停止所有自动浏览器尝试"
+        "用户通过plugin://browser@openai-bundled明确授权当前任务IAB新建标签并访问http://127.0.0.1:4173/；tabs.new后goto仍被auto-review拒绝localhost访问。已确认不是附件会话不匹配或授权措辞问题，而是平台URL策略固定阻塞；停止所有自动浏览器尝试",
+        "lint、49页面三语校验、13项状态测试、build 与 HTTP smoke 全部通过；4173 健康接口返回 200 且服务已包含 USD 切换代码",
+        "styles.css 已设置 left/right/bottom 为 0、浅灰半透明背景、顶部细边框和 safe-area padding；lint、49页面校验、build、HTTP smoke 全部通过，4173 已返回新 CSS"
       ],
       "startedAt": "2026-08-05T01:14:16.855Z",
-      "lastIterationAt": "2026-08-05T02:44:00.738Z"
+      "lastIterationAt": "2026-08-05T05:02:42.387Z"
     },
     {
       "id": "release",

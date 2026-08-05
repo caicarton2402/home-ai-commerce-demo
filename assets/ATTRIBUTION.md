@@ -15,6 +15,9 @@ The checked-in raster set was created with the built-in image-generation tool on
 - `case-dining.webp` — family dining-room case.
 - `ai-before.webp` — empty-room input used by the AI-design workflow.
 - `ai-after.webp` — furnished AI-design output used by the comparison workflow.
+- `ai-after-portrait.webp` — portrait-format AI makeover used by an additional sample case.
+- `living-generated-v1.webp` — urban row-house living-room sample.
+- `living-generated-v2.webp` — contemporary Central Asian salon sample.
 
 ### Referenced product assets
 
@@ -35,6 +38,10 @@ The checked-in raster set was created with the built-in image-generation tool on
 - `designer-timur.webp`
 - `designer-dana.webp`
 - `designer-aziz.webp`
+- `designer-arsen.webp`
+- `designer-leyla.webp`
+- `designer-malika.webp`
+- `designer-nursultan.webp`
 
 Additional accepted visual-direction variants remain in the same folder but are not referenced by the application.
 

@@ -64,9 +64,35 @@
     return data.translations[locale]?.[key] || data.translations.zh[key] || key;
   }
 
+  function currencyMeta(code = store.getState().session.currency) {
+    return data.currencies[code] || data.currencies.KZT;
+  }
+
+  function currencyAmount(value, code = store.getState().session.currency) {
+    return Number(value) / currencyMeta(code).kztPerUnit;
+  }
+
+  function baseCurrencyAmount(value, code = store.getState().session.currency) {
+    return Math.round(Number(value) * currencyMeta(code).kztPerUnit);
+  }
+
+  function formatMoney(value, code = store.getState().session.currency, targetLocale = locale()) {
+    const meta = currencyMeta(code);
+    const formatLocale = { zh: "zh-CN", en: "en-US", ru: "ru-RU" }[targetLocale] || "en-US";
+    const amount = new Intl.NumberFormat(formatLocale, {
+      minimumFractionDigits: meta.fractionDigits,
+      maximumFractionDigits: meta.fractionDigits
+    }).format(currencyAmount(value, code));
+    return meta.symbolPosition === "prefix" ? `${meta.symbol}${amount}` : `${amount} ${meta.symbol}`;
+  }
+
   function money(value) {
-    const formatLocale = { zh: "zh-CN", en: "en-US", ru: "ru-RU" }[locale()];
-    return `${new Intl.NumberFormat(formatLocale).format(Math.round(value))} ₸`;
+    return formatMoney(value);
+  }
+
+  function currencyInputValue(value) {
+    const meta = currencyMeta();
+    return currencyAmount(value).toFixed(meta.fractionDigits);
   }
 
   function number(value) {
@@ -205,13 +231,13 @@
   }
 
   function homeView() {
-    const featured = data.cases.slice(0,4);
+    const featured = data.cases.slice(0,6);
     return `<section class="home-view">
       <section class="hero"><img src="assets/realistic/hero-living.webp" alt="阿拉木图山景暖棕灰客厅"><div class="hero-shade"></div><div class="hero-copy"><p>AI CURATED · ALMATY</p><h1>${escapeHtml(t("welcome"))}</h1><span>从一张房屋照片，到可下单的完整方案。</span><div>${button("探索案例","route:cases",{kind:"light"})}${button("上传房屋照片","route:ai-studio",{kind:"glass",icon:"spark"})}</div></div><div class="hero-meta"><span>168㎡</span><span>现代轻奢</span><span>12 件匹配商品</span></div></section>
       <section class="content-section"><div class="section-head"><div><p class="eyebrow">CURATED SPACES</p><h2>为中亚生活方式精选</h2></div><button class="text-arrow" data-route="cases">${t("viewAll")}${icon("arrow",17)}</button></div><div class="case-grid">${featured.map((item) => caseCard(item)).join("")}</div></section>
       <section class="ai-banner card"><div class="ai-orb">${icon("spark",32)}</div><div><p class="eyebrow">NOMAD AI STUDIO</p><h2>空间识别、风格生成与商品匹配，自动完成。</h2><p>上传实景照片，约 10 秒获得一套可落地、可调整、可直接加入清单的方案。</p></div>${button("开始 AI 设计","route:ai-studio",{icon:"upload"})}</section>
       <section class="content-section"><div class="section-head"><div><p class="eyebrow">SHOP THE LOOK</p><h2>把灵感带回家</h2></div><button class="text-arrow" data-route="shop">${t("viewAll")}${icon("arrow",17)}</button></div><div class="product-grid">${data.products.slice(0,5).map((item) => productCard(item)).join("")}</div></section>
-      <section class="designer-feature"><div><p class="eyebrow">DESIGNER SERVICE</p><h2>需要更完整的全案？</h2><p>签约设计师使用同一套 AI 工具，为您的户型、预算和本地供应链定制方案。</p>${button("浏览设计师","route:designers",{kind:"light"})}</div><div class="designer-stack">${data.designers.slice(0,3).map((item) => `<button data-route="designer-detail?id=${item.id}" class="avatar avatar-photo" aria-label="${escapeHtml(item.name)}"><img src="${escapeHtml(item.image)}" alt="" loading="lazy"></button>`).join("")}<span>4.9<br><small>平均评分</small></span></div></section>
+      <section class="designer-feature"><div><p class="eyebrow">DESIGNER SERVICE</p><h2>需要更完整的全案？</h2><p>签约设计师使用同一套 AI 工具，为您的户型、预算和本地供应链定制方案。</p>${button("浏览设计师","route:designers",{kind:"light"})}</div><div class="designer-stack">${data.designers.slice(0,4).map((item) => `<button data-route="designer-detail?id=${item.id}" class="avatar avatar-photo" aria-label="${escapeHtml(item.name)}"><img src="${escapeHtml(item.image)}" alt="" loading="lazy"></button>`).join("")}<span>4.9<br><small>平均评分</small></span></div></section>
     </section>`;
   }
 
@@ -279,7 +305,7 @@
   }
 
   function designersView() {
-    const styles = ["全部", "现代轻奢", "自然现代", "柔和极简", "国际轻奢"];
+    const styles = ["全部", ...new Set(data.designers.flatMap((item) => item.styles))];
     const list = data.designers.filter((item)=>ui.designerStyle==="全部" || item.styles.includes(ui.designerStyle));
     return `${pageHead("签约设计师","使用平台 AI 工具制作方案，服务报价和佣金规则公开透明。")}<div class="chip-scroll filter-row">${styles.map((item)=>`<button class="chip ${ui.designerStyle===item?"active":""}" data-action="designer-style" data-value="${item}">${item}</button>`).join("")}</div><div class="designer-grid">${list.map(designerCard).join("")}</div>`;
   }
@@ -292,7 +318,7 @@
 
   function bookingView(params) {
     const designer = data.designers.find((entry)=>entry.id===params.get("id")) || data.designers[0];
-    return `${pageHead("预约设计服务","提交后设计师会在 2 小时内确认时间。")}<div class="form-layout"><form id="booking-form" class="card form-card" data-designer="${designer.id}"><div class="selected-designer">${personAvatar(designer)}<div><small>您正在预约</small><strong>${escapeHtml(designer.name)}</strong><span>${escapeHtml(designer.styles.join(" · "))}</span></div></div><label><span>希望沟通日期</span><input name="date" type="date" value="2026-08-08" required></label><fieldset><legend>时间段</legend><div class="choice-grid"><label><input type="radio" name="slot" value="10:00–11:00" checked><span>10:00–11:00</span></label><label><input type="radio" name="slot" value="14:00–15:00"><span>14:00–15:00</span></label><label><input type="radio" name="slot" value="19:00–20:00"><span>19:00–20:00</span></label></div></fieldset><label><span>空间与需求</span><textarea name="note" rows="5" placeholder="例如：168㎡新房，希望客厅保留山景视线，预算约 1200 万 ₸。"></textarea></label><button class="primary-btn" type="submit">${icon("calendar",18)}确认预约</button></form><aside class="card service-summary"><p class="eyebrow">SERVICE SUMMARY</p><h2>全案设计服务</h2><ul><li>${icon("check",17)}1 对 1 需求沟通</li><li>${icon("check",17)}AI 户型识别与商品匹配</li><li>${icon("check",17)}完整效果图与购物清单</li><li>${icon("check",17)}两轮方案调整</li></ul><div><span>服务起价</span><strong>${money(designer.price)}</strong></div><small>本次仅提交预约，不会产生真实费用。</small></aside></div>`;
+    return `${pageHead("预约设计服务","提交后设计师会在 2 小时内确认时间。")}<div class="form-layout"><form id="booking-form" class="card form-card" data-designer="${designer.id}"><div class="selected-designer">${personAvatar(designer)}<div><small>您正在预约</small><strong>${escapeHtml(designer.name)}</strong><span>${escapeHtml(designer.styles.join(" · "))}</span></div></div><label><span>希望沟通日期</span><input name="date" type="date" value="2026-08-08" required></label><fieldset><legend>时间段</legend><div class="choice-grid"><label><input type="radio" name="slot" value="10:00–11:00" checked><span>10:00–11:00</span></label><label><input type="radio" name="slot" value="14:00–15:00"><span>14:00–15:00</span></label><label><input type="radio" name="slot" value="19:00–20:00"><span>19:00–20:00</span></label></div></fieldset><label><span>空间与需求</span><textarea name="note" rows="5" placeholder="${escapeHtml(`例如：168㎡新房，希望客厅保留山景视线，预算约 ${money(12000000)}。`)}"></textarea></label><button class="primary-btn" type="submit">${icon("calendar",18)}确认预约</button></form><aside class="card service-summary"><p class="eyebrow">SERVICE SUMMARY</p><h2>全案设计服务</h2><ul><li>${icon("check",17)}1 对 1 需求沟通</li><li>${icon("check",17)}AI 户型识别与商品匹配</li><li>${icon("check",17)}完整效果图与购物清单</li><li>${icon("check",17)}两轮方案调整</li></ul><div><span>服务起价</span><strong>${money(designer.price)}</strong></div><small>本次仅提交预约，不会产生真实费用。</small></aside></div>`;
   }
 
   function favoritesView() {
@@ -308,7 +334,7 @@
     const groups = new Map();
     details.forEach((line)=>{ if(!groups.has(line.product.merchantId)) groups.set(line.product.merchantId,[]); groups.get(line.product.merchantId).push(line); });
     const total = selectors.cartTotal(state);
-    return `${pageHead("方案购物清单","商品已按供应商分组，结算时会自动拆单。",button("清空","clear-cart",{kind:"ghost"}))}<div class="cart-layout"><div class="cart-groups">${[...groups.entries()].map(([merchantId,lines])=>{const merchant=selectors.merchant(merchantId); return `<section class="cart-group card"><header><div><small>供应商</small><strong>${escapeHtml(merchant.name)}</strong></div>${status(merchant.delivery,"info")}</header>${lines.map((line)=>`<article class="cart-line"><img src="${line.product.image}" alt="${escapeHtml(line.product.name)}"><div><small>${escapeHtml(line.product.category)}</small><strong>${escapeHtml(line.product.name)}</strong><span>${money(line.product.price)}</span></div><div class="stepper"><button data-action="cart-minus" data-id="${line.productId}">${icon("minus",15)}</button><b>${line.quantity}</b><button data-action="cart-plus" data-id="${line.productId}">${icon("plus",15)}</button></div></article>`).join("")}</section>`;}).join("")}</div><aside class="cart-summary card"><p class="eyebrow">ORDER SUMMARY</p><div><span>商品小计</span><b>${money(total)}</b></div><div><span>配送与安装</span><b>结算时确认</b></div><div><span>平台交易佣金</span><b class="success-text">0 ₸</b></div><hr><div class="total"><span>预计合计</span><strong>${money(total)}</strong></div>${button("确认选购","route:checkout",{icon:"arrow"})}<small>将生成 ${groups.size} 个商家子订单</small></aside></div>`;
+    return `${pageHead("方案购物清单","商品已按供应商分组，结算时会自动拆单。",button("清空","clear-cart",{kind:"ghost"}))}<div class="cart-layout"><div class="cart-groups">${[...groups.entries()].map(([merchantId,lines])=>{const merchant=selectors.merchant(merchantId); return `<section class="cart-group card"><header><div><small>供应商</small><strong>${escapeHtml(merchant.name)}</strong></div>${status(merchant.delivery,"info")}</header>${lines.map((line)=>`<article class="cart-line"><img src="${line.product.image}" alt="${escapeHtml(line.product.name)}"><div><small>${escapeHtml(line.product.category)}</small><strong>${escapeHtml(line.product.name)}</strong><span>${money(line.product.price)}</span></div><div class="stepper"><button data-action="cart-minus" data-id="${line.productId}">${icon("minus",15)}</button><b>${line.quantity}</b><button data-action="cart-plus" data-id="${line.productId}">${icon("plus",15)}</button></div></article>`).join("")}</section>`;}).join("")}</div><aside class="cart-summary card"><p class="eyebrow">ORDER SUMMARY</p><div><span>商品小计</span><b>${money(total)}</b></div><div><span>配送与安装</span><b>结算时确认</b></div><div><span>平台交易佣金</span><b class="success-text">${money(0)}</b></div><hr><div class="total"><span>预计合计</span><strong>${money(total)}</strong></div>${button("确认选购","route:checkout",{icon:"arrow"})}<small>将生成 ${groups.size} 个商家子订单</small></aside></div>`;
   }
 
   function checkoutView() {
@@ -337,12 +363,12 @@
 
   function profileView() {
     const state = store.getState();
-    return `<section class="profile-hero"><div class="avatar avatar-xl avatar-sage">AK</div><div><p>消费者账号</p><h1>Amina K.</h1><span>Almaty · KZT · ${state.session.locale.toUpperCase()}</span></div><button class="ghost-btn" data-route="settings">${icon("settings",18)}设置</button></section><div class="profile-metrics">${metric("收藏",String(state.favorites.length),"空间案例")}${metric("进行中",String(state.orders.filter((o)=>o.status!=="已完成").length),"订单")}${metric("预约",String(state.bookings.length),"设计服务")}</div><section class="profile-menu card">${[["orders","box","我的订单","查看主订单与拆单履约"],["favorites","heart","收藏灵感","保存的案例和方案"],["messages","message","即时沟通","设计师、商家和平台"],["notifications","bell","通知中心","订单、方案和权限提醒"],["settings","settings","偏好设置","语言、币种和数据重置"]].map(([route,ic,title,sub])=>`<button data-route="${route}">${icon(ic,20)}<span><strong>${title}</strong><small>${sub}</small></span>${icon("arrow",18)}</button>`).join("")}</section><section class="role-promo card"><div><p class="eyebrow">BUSINESS WORKSPACES</p><h2>切换身份演示完整平台</h2><p>设计师、商家、代理商与运营后台共享订单、商品和结算逻辑。</p></div>${button("切换演示身份","open-role-sheet",{kind:"ghost"})}</section>`;
+    return `<section class="profile-hero"><div class="avatar avatar-xl avatar-sage">AK</div><div><p>消费者账号</p><h1>Amina K.</h1><span>Almaty · ${state.session.currency} · ${state.session.locale.toUpperCase()}</span></div><button class="ghost-btn" data-route="settings">${icon("settings",18)}设置</button></section><div class="profile-metrics">${metric("收藏",String(state.favorites.length),"空间案例")}${metric("进行中",String(state.orders.filter((o)=>o.status!=="已完成").length),"订单")}${metric("预约",String(state.bookings.length),"设计服务")}</div><section class="profile-menu card">${[["orders","box","我的订单","查看主订单与拆单履约"],["favorites","heart","收藏灵感","保存的案例和方案"],["messages","message","即时沟通","设计师、商家和平台"],["notifications","bell","通知中心","订单、方案和权限提醒"],["settings","settings","偏好设置","语言、币种和数据重置"]].map(([route,ic,title,sub])=>`<button data-route="${route}">${icon(ic,20)}<span><strong>${title}</strong><small>${sub}</small></span>${icon("arrow",18)}</button>`).join("")}</section><section class="role-promo card"><div><p class="eyebrow">BUSINESS WORKSPACES</p><h2>切换身份演示完整平台</h2><p>设计师、商家、代理商与运营后台共享订单、商品和结算逻辑。</p></div>${button("切换演示身份","open-role-sheet",{kind:"ghost"})}</section>`;
   }
 
   function settingsView() {
     const state = store.getState();
-    return `${pageHead("偏好设置","语言、演示身份和本地数据。")}<section class="settings-list card"><div class="setting-row"><div>${icon("globe",20)}<span><strong>界面语言</strong><small>验证中亚多语言长文本布局</small></span></div><div class="segmented">${i18n.supportedLocales.map((locale)=>`<button class="${state.session.locale===locale?"active":""}" data-action="set-locale" data-value="${locale}">${i18n.localeMeta[locale].label}</button>`).join("")}</div></div><div class="setting-row"><div>${icon("wallet",20)}<span><strong>价格与币种</strong><small>当前区域：Kazakhstan</small></span></div><b>KZT · ₸</b></div><div class="setting-row"><div>${icon("user",20)}<span><strong>演示身份</strong><small>${escapeHtml(roleLabels[state.session.role])}</small></span></div><button class="mini-btn" data-action="open-role-sheet">切换</button></div><div class="setting-row danger"><div>${icon("settings",20)}<span><strong>重置演示数据</strong><small>清除收藏、购物车、订单和后台操作</small></span></div><button class="mini-btn" data-action="reset-demo">重置</button></div></section>`;
+    return `${pageHead("偏好设置","语言、演示身份和本地数据。")}<section class="settings-list card"><div class="setting-row"><div>${icon("globe",20)}<span><strong>界面语言</strong><small>验证中亚多语言长文本布局</small></span></div><div class="segmented">${i18n.supportedLocales.map((locale)=>`<button class="${state.session.locale===locale?"active":""}" data-action="set-locale" data-value="${locale}">${i18n.localeMeta[locale].label}</button>`).join("")}</div></div><div class="setting-row"><div>${icon("wallet",20)}<span><strong>价格与币种</strong><small>当前区域：Kazakhstan</small><small>固定演示汇率：1 USD = 500 KZT；商品、订单与结算金额仍以 KZT 保存。</small></span></div><div class="segmented" role="group" aria-label="价格与币种">${Object.values(data.currencies).map((currency)=>`<button class="${state.session.currency===currency.code?"active":""}" type="button" data-action="set-currency" data-value="${currency.code}" aria-pressed="${state.session.currency===currency.code}">${currency.code} · ${currency.symbol}</button>`).join("")}</div></div><div class="setting-row"><div>${icon("user",20)}<span><strong>演示身份</strong><small>${escapeHtml(roleLabels[state.session.role])}</small></span></div><button class="mini-btn" data-action="open-role-sheet">切换</button></div><div class="setting-row danger"><div>${icon("settings",20)}<span><strong>重置演示数据</strong><small>清除收藏、购物车、订单和后台操作</small></span></div><button class="mini-btn" data-action="reset-demo">重置</button></div></section>`;
   }
 
   function notificationsView() {
@@ -380,12 +406,13 @@
   }
 
   function designerClientsView() {
-    const clients = [{name:"Madina A.",initials:"MA",project:"168㎡ 全屋",stage:"方案确认",value:12800000},{name:"Arman T.",initials:"AT",project:"92㎡ 新家",stage:"商品匹配",value:7600000},{name:"Zarina K.",initials:"ZK",project:"主卧焕新",stage:"等待反馈",value:2400000},{name:"Dias M.",initials:"DM",project:"新咨询",stage:"需求沟通",value:0}];
+    const clients = data.dashboard.designerClients;
     return `${workspaceHead("客户管理","集中查看沟通、方案和订单状态。")}<div class="client-grid">${clients.map((c)=>`<article class="client-card card"><div><span class="avatar">${c.initials}</span><span><strong>${c.name}</strong><small>${c.project}</small></span>${status(c.stage,"info")}</div><p>${c.value?`预计商品金额 ${money(c.value)}`:"尚未建立预算"}</p><div><button class="mini-btn" data-route="chat?id=chat1">沟通</button><button class="mini-btn" data-route="designer-projects">查看方案</button></div></article>`).join("")}</div>`;
   }
 
   function designerEarningsView() {
-    return `${workspaceHead("佣金收益","佣金比例由平台统一配置，设计师无权单独修改。",button("导出明细","export-demo",{kind:"ghost"}))}<div class="metric-grid">${metric("可提现",money(327400),"已过冻结期","accent")}${metric("待结算",money(547200),"12 笔订单")}${metric("本月已结算",money(486000),"8 笔订单")}${metric("统一佣金比例","8%","平台规则")}</div><section class="card data-panel"><div class="panel-head"><h2>佣金明细</h2><span>2026年8月</span></div>${table([["NH-20260801-0824","Arman Living","沙发订单",money(102400),"待结算"],["NH-20260728-2181","Stone Atelier","岩板方案",money(78400),"已结算"],["NH-20260722-1789","Nomad Objects","软装清单",money(62400),"已结算"]],["关联订单","商家","内容","佣金","状态"])}</section>`;
+    const rows = data.dashboard.designerCommissions.map((item) => [item.orderId, item.merchant, item.content, money(item.amount), item.status]);
+    return `${workspaceHead("佣金收益","佣金比例由平台统一配置，设计师无权单独修改。",button("导出明细","export-demo",{kind:"ghost"}))}<div class="metric-grid">${metric("可提现",money(327400),"已过冻结期","accent")}${metric("待结算",money(547200),"12 笔订单")}${metric("本月已结算",money(486000),"8 笔订单")}${metric("统一佣金比例","8%","平台规则")}</div><section class="card data-panel"><div class="panel-head"><h2>佣金明细</h2><span>2026年8月</span></div>${table(rows,["关联订单","商家","内容","佣金","状态"])}</section>`;
   }
 
   function designerPublishView() {
@@ -408,7 +435,8 @@
   }
 
   function merchantProductEditView() {
-    return `${workspaceHead("新建商品","创建的 SKU 可被 AI 和设计师方案匹配。")}<form id="product-form" class="card form-card wide-form"><div class="product-upload"><img src="assets/realistic/product-sofa.webp" alt="商品图示例"><button type="button" class="mini-btn">更换图片</button></div><div class="form-grid"><label class="wide"><span>商品名称</span><input required value="Ayla 弧形三人沙发"></label><label><span>分类</span><select><option>家具</option><option>主材</option><option>灯具</option><option>软装</option></select></label><label><span>价格（₸）</span><input type="number" value="1280000"></label><label><span>库存</span><input type="number" value="12"></label><label><span>交付周期</span><input value="3–5天"></label><label><span>颜色</span><input value="燕麦米"></label><label><span>材质</span><input value="羊毛混纺"></label><label class="wide"><span>商品说明</span><textarea rows="4">适合大尺度客厅的低靠背弧形沙发，保留窗景视线。</textarea></label></div><button class="primary-btn" type="submit">保存并上架</button></form>`;
+    const meta = currencyMeta();
+    return `${workspaceHead("新建商品","创建的 SKU 可被 AI 和设计师方案匹配。")}<form id="product-form" class="card form-card wide-form"><div class="product-upload"><img src="assets/realistic/product-sofa.webp" alt="商品图示例"><button type="button" class="mini-btn">更换图片</button></div><div class="form-grid"><label class="wide"><span>商品名称</span><input required value="Ayla 弧形三人沙发"></label><label><span>分类</span><select><option>家具</option><option>主材</option><option>灯具</option><option>软装</option></select></label><label><span>价格（${meta.code}）</span><input type="number" step="${meta.fractionDigits?"0.01":"1"}" value="${currencyInputValue(1280000)}"></label><label><span>库存</span><input type="number" value="12"></label><label><span>交付周期</span><input value="3–5天"></label><label><span>颜色</span><input value="燕麦米"></label><label><span>材质</span><input value="羊毛混纺"></label><label class="wide"><span>商品说明</span><textarea rows="4">适合大尺度客厅的低靠背弧形沙发，保留窗景视线。</textarea></label></div><button class="primary-btn" type="submit">保存并上架</button></form>`;
   }
 
   function merchantImportView() {
@@ -432,7 +460,8 @@
 
   function merchantBillingView() {
     const paid=store.getState().merchant.rentPaid;
-    return `${workspaceHead("平台租金","平台唯一收入来源，不收取订单交易抽成。")}${paid?`<section class="success-card card"><div class="success-icon">${icon("check",32)}</div><div><p class="eyebrow">ANNUAL PLAN ACTIVE</p><h2>年度服务已开通</h2><p>有效期至 2027年8月4日，全部商家权限正常。</p></div></section>`:`<section class="billing-hero card"><div><p class="eyebrow">FREE TRIAL</p><h2>免费体验剩余 12 天</h2><p>体验期结束后选择月付或年付，付款成功自动续期开通全部权限。</p>${progress(60,"体验期进度")}</div><div class="plan-card"><span>年度方案</span><strong>${money(7200000)}</strong><small>相当于 ${money(600000)} / 月</small><ul><li>${icon("check",15)}商品无限上架</li><li>${icon("check",15)}订单与 IM</li><li>${icon("check",15)}AI 方案匹配</li></ul><button class="primary-btn" data-action="pay-rent">开通年度服务</button></div></section>`}<section class="card data-panel"><div class="panel-head"><h2>缴费记录</h2></div>${table([["2026-07-04","免费体验","0 ₸",paid?"已结束":"进行中"]],["开始日期","方案","金额","状态"])}</section>`;
+    const history = data.dashboard.billingHistory.map((item, index) => [item.date, item.plan, money(item.amount), index === 0 && paid ? "已结束" : item.status]);
+    return `${workspaceHead("平台租金","平台唯一收入来源，不收取订单交易抽成。")}${paid?`<section class="success-card card"><div class="success-icon">${icon("check",32)}</div><div><p class="eyebrow">ANNUAL PLAN ACTIVE</p><h2>年度服务已开通</h2><p>有效期至 2027年8月4日，全部商家权限正常。</p></div></section>`:`<section class="billing-hero card"><div><p class="eyebrow">FREE TRIAL</p><h2>免费体验剩余 12 天</h2><p>体验期结束后选择月付或年付，付款成功自动续期开通全部权限。</p>${progress(60,"体验期进度")}</div><div class="plan-card"><span>年度方案</span><strong>${money(7200000)}</strong><small>相当于 ${money(600000)} / 月</small><ul><li>${icon("check",15)}商品无限上架</li><li>${icon("check",15)}订单与 IM</li><li>${icon("check",15)}AI 方案匹配</li></ul><button class="primary-btn" data-action="pay-rent">开通年度服务</button></div></section>`}<section class="card data-panel"><div class="panel-head"><h2>缴费记录</h2></div>${table(history,["开始日期","方案","金额","状态"])}</section>`;
   }
 
   function merchantAnalyticsView() { return analyticsView("店铺经营分析",["访客","商品曝光","加购率","成交额"],["18,420","126,800","12.4%",money(18640000)]); }
@@ -452,12 +481,14 @@
   }
 
   function agentEarningsView() {
-    return `${workspaceHead("区域分成","所有比例由平台统一配置，数据按月自动结算。")}<div class="metric-grid">${metric("本月预计",money(16588800),"租金分成","accent")}${metric("营销分佣",money(3240000),"线上拉新")}${metric("待结算",money(12860000),"8月31日")}${metric("统一分成比例","18%","区域租金")}</div><section class="card data-panel">${table([["Almaty","128",money(92160000),"18%",money(16588800)],["线上推广","18",money(54000000),"6%",money(3240000)]],["来源","付费商家","租金收入","比例","预计收益"])}</section>`;
+    const rows = data.dashboard.agentEarnings.map((item) => [item.source, String(item.merchants), money(item.income), item.rate, money(item.earnings)]);
+    return `${workspaceHead("区域分成","所有比例由平台统一配置，数据按月自动结算。")}<div class="metric-grid">${metric("本月预计",money(16588800),"租金分成","accent")}${metric("营销分佣",money(3240000),"线上拉新")}${metric("待结算",money(12860000),"8月31日")}${metric("统一分成比例","18%","区域租金")}</div><section class="card data-panel">${table(rows,["来源","付费商家","租金收入","比例","预计收益"])}</section>`;
   }
 
   function agentSettlementsView() {
     const requested=store.getState().agent.withdrawalRequested;
-    return `${workspaceHead("结算与提现","周期结算后可申请提现，完整明细留存。")}<section class="settlement-hero card"><div><small>可提现余额</small><strong>${money(8420000)}</strong><span>最近结算：2026年7月31日</span></div>${requested?status("提现审核中","warning"):button("申请提现","withdraw",{icon:"wallet"})}</section><section class="card data-panel">${table([["ST-202607","2026年7月",money(8420000),requested?"提现中":"可提现"],["ST-202606","2026年6月",money(7680000),"已到账"],["ST-202605","2026年5月",money(6950000),"已到账"]],["结算单","周期","金额","状态"])}</section>`;
+    const rows = data.dashboard.agentSettlements.map((item, index) => [item.id, item.period, money(item.amount), index === 0 && requested ? "提现中" : item.status]);
+    return `${workspaceHead("结算与提现","周期结算后可申请提现，完整明细留存。")}<section class="settlement-hero card"><div><small>可提现余额</small><strong>${money(8420000)}</strong><span>最近结算：2026年7月31日</span></div>${requested?status("提现审核中","warning"):button("申请提现","withdraw",{icon:"wallet"})}</section><section class="card data-panel">${table(rows,["结算单","周期","金额","状态"])}</section>`;
   }
 
   function agentAnalyticsView() { return analyticsView("区域数据分析",["消费者","入驻商家","签约设计师","月租金"],["48,260","146","84",money(92160000)]); }
@@ -473,13 +504,17 @@
   }
 
   function opsRulesView() {
-    const rules=store.getState().ops.rules;
-    return `${workspaceHead("统一规则配置","所有租金、佣金、分成和体验周期全局生效。")}<form id="rules-form" class="rule-grid">${[["monthlyRent","商家月度租金","₸",rules.monthlyRent],["designerCommission","设计师佣金比例","%",rules.designerCommission],["agentShare","代理商租金分成","%",rules.agentShare],["marketingShare","线上营销分佣","%",rules.marketingShare],["trialDays","商家免费体验","天",rules.trialDays]].map(([key,label,unit,value])=>`<label class="rule-card card"><span>${label}</span><div><input name="${key}" type="number" value="${value}"><b>${unit}</b></div><small>平台统一标准，单个账号不可修改</small></label>`).join("")}<button class="primary-btn" type="submit">保存并全局生效</button></form>`;
+    const state=store.getState();
+    const rules=state.ops.rules;
+    const meta=currencyMeta();
+    const definitions=[["monthlyRent","商家月度租金",meta.code,currencyInputValue(rules.monthlyRent),meta.fractionDigits?"0.01":"1","金额规则按 KZT 保存，当前按所选币种换算"],["designerCommission","设计师佣金比例","%",rules.designerCommission,"1","平台统一标准，单个账号不可修改"],["agentShare","代理商租金分成","%",rules.agentShare,"1","平台统一标准，单个账号不可修改"],["marketingShare","线上营销分佣","%",rules.marketingShare,"1","平台统一标准，单个账号不可修改"],["trialDays","商家免费体验","天",rules.trialDays,"1","平台统一标准，单个账号不可修改"]];
+    return `${workspaceHead("统一规则配置","所有租金、佣金、分成和体验周期全局生效。")}<form id="rules-form" class="rule-grid">${definitions.map(([key,label,unit,value,step,note])=>`<label class="rule-card card"><span>${label}</span><div><input name="${key}" type="number" step="${step}" value="${value}"><b>${unit}</b></div><small>${note}</small></label>`).join("")}<button class="primary-btn" type="submit">保存并全局生效</button></form>`;
   }
 
   function opsSettlementsView() {
     const run=store.getState().ops.settlementRun;
-    return `${workspaceHead("全平台结算","统一管控设计师佣金、代理商分成和营销分佣。",run?status("本月结算已执行","success"):button("执行月度结算","run-settlement",{icon:"wallet"}))}<div class="metric-grid three">${metric("设计师佣金",money(68420000),"1,248 笔")}${metric("代理商分成",money(166406400),"12 个区域")}${metric("营销分佣",money(42860000),"3,640 个推广关系")}</div><section class="card data-panel">${table([["2026-08","设计师佣金",money(68420000),run?"已执行":"待执行"],["2026-08","代理商分成",money(166406400),run?"已执行":"待执行"],["2026-08","营销分佣",money(42860000),run?"已执行":"待执行"]],["周期","类型","金额","状态"])}</section>`;
+    const rows = data.dashboard.opsSettlements.map((item) => [item.period, item.type, money(item.amount), item.period === "2026-08" && run ? "已执行" : item.status]);
+    return `${workspaceHead("全平台结算","统一管控设计师佣金、代理商分成和营销分佣。",run?status("本月结算已执行","success"):button("执行月度结算","run-settlement",{icon:"wallet"}))}<div class="metric-grid three">${metric("设计师佣金",money(68420000),"1,248 笔")}${metric("代理商分成",money(166406400),"12 个区域")}${metric("营销分佣",money(42860000),"3,640 个推广关系")}</div><section class="card data-panel">${table(rows,["周期","类型","金额","状态"])}</section>`;
   }
 
   function opsReviewView() {
@@ -524,6 +559,9 @@
   window.__HomeApp = {
     routeNames: Object.keys(renderers),
     roleHomes: Object.fromEntries(Object.keys(roleLabels).map((role) => [role, selectors.roleHome(role)])),
+    formatMoney,
+    currencyAmount,
+    baseCurrencyAmount,
     renderRoute(name, query = "", targetLocale = "zh") {
       return i18n.translateText(renderers[name](new URLSearchParams(query)), targetLocale);
     }
@@ -587,6 +625,7 @@
     else if(action==="logout"){ store.dispatch({type:"LOGOUT"}); navigate("login"); }
     else if(action==="locale"){ const locales=i18n.supportedLocales;const current=store.getState().session.locale;store.dispatch({type:"SET_LOCALE",locale:locales[(locales.indexOf(current)+1)%locales.length]}); }
     else if(action==="set-locale"){ store.dispatch({type:"SET_LOCALE",locale:target.dataset.value}); }
+    else if(action==="set-currency"){ store.dispatch({type:"SET_CURRENCY",currency:target.dataset.value});toast(`价格显示已切换为 ${target.dataset.value}`); }
     else if(action==="open-role-sheet"){ openRoleSheet(); }
     else if(action==="close-overlay"){ if(event.target===target || target.closest(".sheet")) closeOverlay(); }
     else if(action==="set-role"){ store.dispatch({type:"SET_ROLE",role:target.dataset.role}); closeOverlay(); navigate(selectors.roleHome(target.dataset.role)); toast(`已切换为${roleLabels[target.dataset.role]}`); }
@@ -646,7 +685,7 @@
     if(form.id==="booking-form"){ store.dispatch({type:"BOOK_DESIGNER",designerId:form.dataset.designer,date:values.get("date"),slot:values.get("slot"),note:values.get("note")});toast("预约已提交");navigate("messages"); }
     else if(form.id==="chat-form"){ const text=String(values.get("message")||"").trim();if(text){store.dispatch({type:"SEND_MESSAGE",chatId:form.dataset.chat,text});form.reset();requestAnimationFrame(()=>document.querySelector(".chat-body")?.scrollTo(0,99999));} }
     else if(form.id==="lead-form"){ store.dispatch({type:"ADD_LEAD",company:values.get("company"),city:values.get("city"),contact:values.get("contact")});closeOverlay();toast("招商线索已创建"); }
-    else if(form.id==="rules-form"){ for(const [key,value] of values.entries())store.dispatch({type:"UPDATE_RULE",key,value});toast("统一规则已保存并全局生效"); }
+    else if(form.id==="rules-form"){ for(const [key,value] of values.entries())store.dispatch({type:"UPDATE_RULE",key,value:key==="monthlyRent"?baseCurrencyAmount(value):value});toast("统一规则已保存并全局生效"); }
     else if(form.id==="publish-form"){ store.dispatch({type:"PUBLISH_CASE",title:values.get("title"),style:values.get("style")});form.reset();toast("案例已提交平台审核"); }
     else { toast("演示信息已保存"); }
   }

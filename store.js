@@ -13,6 +13,14 @@
     return { ...base, ...(value && typeof value === "object" ? value : {}) };
   }
 
+  function mergeById(base, value) {
+    const current = Array.isArray(value) ? value : [];
+    const currentById = new Map(current.filter((item) => item && item.id).map((item) => [item.id, item]));
+    const merged = base.map((item) => currentById.get(item.id) || item);
+    const baseIds = new Set(base.map((item) => item.id));
+    return [...merged, ...current.filter((item) => !item?.id || !baseIds.has(item.id))];
+  }
+
   function normalize(value) {
     const base = window.HomeData.seed();
     if (!value || ![2, base.version].includes(value.version)) return base;
@@ -21,10 +29,12 @@
       version: base.version,
       session: { ...(value.session || {}), locale: value.session?.locale === "kk" ? "en" : value.session?.locale }
     } : value;
+    const session = mergeMap(base.session, migrated.session);
+    if (!Object.hasOwn(window.HomeData.currencies, session.currency)) session.currency = base.session.currency;
     return {
       ...base,
       ...migrated,
-      session: mergeMap(base.session, migrated.session),
+      session,
       ai: mergeMap(base.ai, migrated.ai),
       merchant: {
         ...base.merchant,
@@ -32,7 +42,7 @@
         productStatus: mergeMap(base.merchant.productStatus, migrated.merchant?.productStatus),
         orderStatus: mergeMap(base.merchant.orderStatus, migrated.merchant?.orderStatus)
       },
-      agent: { ...base.agent, ...(migrated.agent || {}), leads: Array.isArray(migrated.agent?.leads) ? migrated.agent.leads : base.agent.leads },
+      agent: { ...base.agent, ...(migrated.agent || {}), leads: mergeById(base.agent.leads, migrated.agent?.leads) },
       ops: {
         ...base.ops,
         ...(migrated.ops || {}),
@@ -42,10 +52,10 @@
       },
       favorites: Array.isArray(migrated.favorites) ? migrated.favorites : base.favorites,
       cart: Array.isArray(migrated.cart) ? migrated.cart : [],
-      orders: Array.isArray(migrated.orders) ? migrated.orders : base.orders,
+      orders: mergeById(base.orders, migrated.orders),
       bookings: Array.isArray(migrated.bookings) ? migrated.bookings : [],
-      notifications: Array.isArray(migrated.notifications) ? migrated.notifications : base.notifications,
-      messages: migrated.messages && typeof migrated.messages === "object" ? migrated.messages : base.messages,
+      notifications: mergeById(base.notifications, migrated.notifications),
+      messages: mergeMap(base.messages, migrated.messages),
       publishedCases: Array.isArray(migrated.publishedCases) ? migrated.publishedCases : []
     };
   }
@@ -127,6 +137,9 @@
         case "SET_LOCALE":
           if (!["zh", "en", "ru"].includes(action.locale)) throw new Error(`Unknown locale: ${action.locale}`);
           return update((next) => { next.session.locale = action.locale; }, action);
+        case "SET_CURRENCY":
+          if (!Object.hasOwn(window.HomeData.currencies, action.currency)) throw new Error(`Unknown currency: ${action.currency}`);
+          return update((next) => { next.session.currency = action.currency; }, action);
         case "TOGGLE_FAVORITE":
           return update((next) => {
             const index = next.favorites.indexOf(action.id);

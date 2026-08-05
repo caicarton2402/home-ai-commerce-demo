@@ -25,3 +25,8 @@
 
 - **Decision:** 订单、权限、审核和履约继续使用稳定内部枚举，由 `i18n.js` 在展示边界转换正文和无障碍文本。
 - **Why:** 49 页面可共享一套中英俄目录，且切换语言不会破坏跨角色业务状态和 action 参数。
+
+## D-006 — USD is a display currency over KZT domain values
+
+- **Decision:** 支持用户在 KZT 与 USD 之间切换价格显示；DEMO 固定使用 `1 USD = 500 KZT`，商品、订单、租金和结算的权威金额仍以 KZT 保存。
+- **Why:** 新增美元展示的同时避免历史订单、拆单、佣金和后台规则混入不同计价单位。
