@@ -133,6 +133,12 @@ for (const asset of assets) {
   if (asset.endsWith(".webp") && (bytes.subarray(0, 4).toString() !== "RIFF" || bytes.subarray(8, 12).toString() !== "WEBP")) {
     throw new Error(`Invalid WebP signature: ${asset}`);
   }
+  if (asset.endsWith(".webp")) {
+    const fallback = asset.replace(/\.webp$/i, ".jpg");
+    if (!fs.existsSync(fallback)) throw new Error(`JPEG fallback is missing: ${fallback}`);
+    const fallbackBytes = fs.readFileSync(fallback);
+    if (fallbackBytes[0] !== 0xff || fallbackBytes[1] !== 0xd8) throw new Error(`Invalid JPEG signature: ${fallback}`);
+  }
 }
 if (!element("app").innerHTML.includes("NOMAD HOME")) throw new Error("Application did not render the login shell");
 process.stdout.write(`VALIDATE PASS: ${appData.routes.length} routes, ${rendered.size} rendered pages, ${assets.size} referenced assets\n`);

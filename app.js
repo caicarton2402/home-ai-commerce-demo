@@ -690,6 +690,15 @@
     else { toast("演示信息已保存"); }
   }
 
+  function handleImageError(event) {
+    const image=event.target;
+    if(!image || image.tagName!=="IMG" || image.dataset.imageFallback) return;
+    const source=image.getAttribute("src")||"";
+    if(!/\.webp(?:[?#].*)?$/i.test(source)) return;
+    image.dataset.imageFallback="jpg";
+    image.src=source.replace(/\.webp(?=([?#]|$))/i,".jpg");
+  }
+
   function bindPanorama() {
     const stage=document.querySelector("[data-panorama]"); if(!stage) return;
     let dragging=false,startX=0,startValue=50;
@@ -702,6 +711,7 @@
   document.addEventListener("input",handleInput);
   document.addEventListener("change",handleChange);
   document.addEventListener("submit",handleSubmit);
+  document.addEventListener("error",handleImageError,true);
   document.addEventListener("keydown",(event)=>{if(event.key==="Escape")closeOverlay();if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();navigate("shop");setTimeout(()=>document.getElementById("shop-search")?.focus(),100);}});
   window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0);});
   store.subscribe(()=>render());
