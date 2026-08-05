@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "type": "web-game-2d",
+  "label": "2D browser game",
+  "stackPolicy": "Prefer Phaser, TypeScript, and Vite for a new 2D browser game.",
+  "architectureRules": [
+    "Simulation owns game rules and saveable state; Phaser scenes render and adapt input.",
+    "Map keyboard, pointer, gamepad, and touch controls to named actions in one module.",
+    "Use stable asset manifest keys and explicit loading states.",
+    "Use DOM for menus, settings, text-heavy HUD, and accessible controls by default."
+  ],
+  "quickGates": ["lint", "typecheck", "unit"],
+  "fullGates": ["lint", "typecheck", "unit", "build", "e2e"],
+  "evidenceGates": ["browser", "playtest", "performance", "touch"],
+  "maxParallel": 3
+}

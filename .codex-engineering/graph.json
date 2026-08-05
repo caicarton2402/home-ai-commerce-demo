@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "project": "家居电商",
+  "maxParallel": 2,
+  "nodes": [
+    {
+      "id": "product-brief",
+      "title": "Lock product outcome",
+      "description": "Define the user, problem, primary outcome, non-goals, constraints, and acceptance examples.",
+      "status": "done",
+      "dependsOn": [],
+      "requiredOutputs": [
+        "docs/PRODUCT_BRIEF.md"
+      ],
+      "acceptance": [
+        "Primary user and outcome are explicit",
+        "Non-goals and measurable success are recorded"
+      ],
+      "evidence": [
+        "docs/PRODUCT_BRIEF.md；两份PDF共12页已完成文字提取与视觉检查",
+        "docs/PRODUCT_BRIEF.md：五类用户、页面范围、非目标、可测验收和核心闭环已明确"
+      ],
+      "startedAt": "2026-08-04T06:49:33.743Z",
+      "lastIterationAt": "2026-08-04T06:50:55.074Z",
+      "completedAt": "2026-08-04T06:50:55.857Z"
+    },
+    {
+      "id": "architecture",
+      "title": "Lock architecture boundaries",
+      "description": "Choose the stack and define state, rendering, input, side-effect, persistence, asset, and performance boundaries.",
+      "status": "done",
+      "dependsOn": [
+        "product-brief"
+      ],
+      "requiredOutputs": [
+        "docs/ARCHITECTURE.md",
+        "docs/TEST_PLAN.md"
+      ],
+      "acceptance": [
+        "Authoritative state owner is explicit",
+        "Quality and browser test strategy is explicit"
+      ],
+      "evidence": [
+        "docs/ARCHITECTURE.md；docs/TEST_PLAN.md；docs/DECISIONS.md",
+        "docs/ARCHITECTURE.md、docs/TEST_PLAN.md、docs/DECISIONS.md：权威状态、文件边界、测试与浏览器策略已明确"
+      ],
+      "startedAt": "2026-08-04T06:50:56.420Z",
+      "lastIterationAt": "2026-08-04T06:52:46.382Z",
+      "completedAt": "2026-08-04T06:52:46.883Z"
+    },
+    {
+      "id": "scaffold",
+      "title": "Create runnable scaffold",
+      "description": "Create the application shell and configure lint, typecheck, test, build, and development commands.",
+      "status": "done",
+      "dependsOn": [
+        "architecture"
+      ],
+      "requiredOutputs": [
+        "package.json"
+      ],
+      "acceptance": [
+        "Development server starts",
+        "Quick quality gates are configured"
+      ],
+      "evidence": [
+        "Quick gate PASS；4/4 store tests；build check PASS；HTTP smoke PASS",
+        "index.html、package.json、START_DEMO.cmd、质量命令存在；Quick gate与HTTP smoke均通过"
+      ],
+      "startedAt": "2026-08-04T06:52:47.403Z",
+      "lastIterationAt": "2026-08-04T06:58:12.226Z",
+      "completedAt": "2026-08-04T06:58:12.749Z"
+    },
+    {
+      "id": "vertical-slice",
+      "title": "Build first vertical slice",
+      "description": "Implement one real end-to-end user outcome including loading, error, empty, and recovery states.",
+      "status": "done",
+      "dependsOn": [
+        "scaffold"
+      ],
+      "requiredOutputs": [],
+      "acceptance": [
+        "One primary user path works end to end",
+        "Failure and recovery states are visible"
+      ],
+      "evidence": [
+        "49个页面渲染检查通过；8/8状态测试；HTTP smoke包含全部12个素材；docs/DEMO_GUIDE.md",
+        "AI_START/PROGRESS/COMPLETE、ADD_BUNDLE、PLACE_ORDER和多商家suborders均有自动测试；页面包含空购物车、无搜索结果、无收藏和上传格式提示"
+      ],
+      "startedAt": "2026-08-04T07:46:31.517Z",
+      "lastIterationAt": "2026-08-04T07:54:29.352Z",
+      "completedAt": "2026-08-04T07:54:29.962Z"
+    },
+    {
+      "id": "design-system",
+      "title": "Establish UI foundations",
+      "description": "Define tokens, reusable primitives, responsive behavior, and accessibility conventions.",
+      "status": "done",
+      "dependsOn": [
+        "scaffold"
+      ],
+      "requiredOutputs": [],
+      "acceptance": [
+        "Core UI primitives are reusable",
+        "Keyboard and responsive behavior are defined"
+      ],
+      "evidence": [
+        "styles.css；assets/generated 12个SVG；Quick gate PASS",
+        "styles.css定义统一颜色、圆角、阴影、响应式、焦点和reduced-motion；12个项目内原创素材可离线使用"
+      ],
+      "startedAt": "2026-08-04T06:58:29.803Z",
+      "lastIterationAt": "2026-08-04T07:46:30.415Z",
+      "completedAt": "2026-08-04T07:46:30.951Z"
+    },
+    {
+      "id": "data-boundaries",
+      "title": "Establish data boundaries",
+      "description": "Define API, storage, validation, cancellation, retry, and error contracts.",
+      "status": "done",
+      "dependsOn": [
+        "scaffold"
+      ],
+      "requiredOutputs": [],
+      "acceptance": [
+        "Side effects are behind adapters",
+        "Data errors have explicit recovery behavior"
+      ],
+      "evidence": [
+        "store.js；tests/store.test.mjs 8/8 PASS；上传仅使用本地Object URL；无远程依赖",
+        "状态修改均通过store dispatch；多商家拆单、履约同步、平台规则和审核状态有自动测试；损坏存储自动恢复"
+      ],
+      "startedAt": "2026-08-04T07:46:32.192Z",
+      "lastIterationAt": "2026-08-04T07:54:30.519Z",
+      "completedAt": "2026-08-04T07:54:31.083Z"
+    },
+    {
+      "id": "integration",
+      "title": "Integrate product surface",
+      "description": "Combine the vertical slice, UI foundations, and data boundaries without breaking ownership rules.",
+      "status": "done",
+      "dependsOn": [
+        "vertical-slice",
+        "design-system",
+        "data-boundaries"
+      ],
+      "requiredOutputs": [],
+      "acceptance": [
+        "Primary flows are integrated",
+        "No duplicate authoritative state exists"
+      ],
+      "evidence": [
+        "Full gate中lint/typecheck/unit/build/e2e全部PASS；仅browser/accessibility证据缺失",
+        "50路由、49个登录后页面、五角色导航和共享状态已集成；全自动命令门禁PASS；无重复权威状态"
+      ],
+      "startedAt": "2026-08-04T07:54:55.183Z",
+      "lastIterationAt": "2026-08-04T07:55:36.789Z",
+      "completedAt": "2026-08-04T07:55:37.303Z"
+    },
+    {
+      "id": "localization-real-media",
+      "title": "Localize all content and replace placeholder media",
+      "description": "Deliver complete Chinese, English, and Russian product content with realistic local case, product, and AI-design raster assets.",
+      "status": "done",
+      "dependsOn": [
+        "integration"
+      ],
+      "requiredOutputs": [
+        "assets/ATTRIBUTION.md"
+      ],
+      "acceptance": [
+        "All user-visible content is available in Chinese, English, and Russian",
+        "Persisted Kazakh locale migrates safely to English",
+        "All case, product, and AI result imagery uses inspected local raster assets",
+        "Automated coverage verifies locale completeness and raster asset availability"
+      ],
+      "evidence": [
+        "Quick gate PASS：49 个登录后页面的 en/ru 渲染无未翻译 CJK；10/10 状态测试通过；v2 kk 偏好迁移到 v3 en 且保留角色、购物车与收藏",
+        "Full 自动门禁中 lint/typecheck/unit/build/e2e 全部 PASS；服务重新启动为 http://127.0.0.1:4173/，PID 11128，健康接口 ok",
+        "内置 imagegen 已生成 AI 改造方向预览但未暴露本地文件；公开摄影下载在执行前被审批服务 503 拦截，尚未满足写实栅格素材验收",
+        "49个登录后页面zh/en/ru渲染无缺失；kk到en迁移10/10状态测试通过；17个应用引用均为已目检WebP栅格图，单张低于700KB；quick gate通过；full自动部分lint/typecheck/unit/build/e2e全部通过",
+        "assets/ATTRIBUTION.md记录17个应用引用；4个空间案例、AI前后对比、10个独立商品图已逐张目检并本地WebP化；VALIDATE 50 routes/49 pages/17 assets；10/10 unit；BUILD/HTTP smoke PASS"
+      ],
+      "startedAt": "2026-08-04T08:20:00.000Z",
+      "lastIterationAt": "2026-08-05T01:12:35.273Z",
+      "completedAt": "2026-08-05T01:12:35.494Z"
+    },
+    {
+      "id": "browser-qa",
+      "title": "Run browser and accessibility QA",
+      "description": "Verify real interactions and layout across the target browser and device matrix.",
+      "status": "active",
+      "dependsOn": [
+        "localization-real-media"
+      ],
+      "requiredOutputs": [
+        ".codex-engineering/evidence/browser.md",
+        ".codex-engineering/evidence/accessibility.md"
+      ],
+      "acceptance": [
+        "Desktop and narrow viewport pass",
+        "Keyboard path passes"
+      ],
+      "evidence": [
+        "http://127.0.0.1:4173/api/health=ok；Browser自动访问localhost被安全策略拒绝，未获得视觉或交互证据",
+        "STOP_DEMO关闭端口PASS；launch.py后台启动后命令返回且PID 1412持续健康；Quick gate PASS；build与HTTP smoke PASS",
+        "localization-real-media已完成；full自动门禁lint/typecheck/unit/build/e2e全部PASS；内置浏览器可识别file与http标签页，但对http://127.0.0.1:4173/及file:///项目页的访问均被URL安全策略自动拒绝，因此未记录任何视觉或交互通过声明",
+        "用户明确授权内置浏览器访问和操作http://127.0.0.1:4173/；HTTP标签页可识别并成功claim，但首次reload/DOM读取仍被平台auto-review以localhost URL策略拒绝；未使用替代浏览器或规避手段，未产生虚假browser/accessibility PASS证据",
+        "消息上下文未包含浏览器标签页附件标识，仅有文字；HTTP标签页可claim但DOM snapshot继续被auto-review拒绝。相同URL安全阻塞已连续复现，不再重复调用或使用规避方案",
+        "附件包含tab-v1、providerTabId、标题和URL，但browserId=client-new-thread:4a3d53b1-ca06-4b1e-8206-3f27acfcf4c0；当前可用IAB metadata.codexSessionId=019fcb7d-f238-7c61-9ca9-ddc5f6c2dd4e，不满足精确会话匹配，按fail-closed规则未接管同名同URL的其他标签页",
+        "用户通过plugin://browser@openai-bundled明确授权当前任务IAB新建标签并访问http://127.0.0.1:4173/；tabs.new后goto仍被auto-review拒绝localhost访问。已确认不是附件会话不匹配或授权措辞问题，而是平台URL策略固定阻塞；停止所有自动浏览器尝试"
+      ],
+      "startedAt": "2026-08-05T01:14:16.855Z",
+      "lastIterationAt": "2026-08-05T02:44:00.738Z"
+    },
+    {
+      "id": "release",
+      "title": "Pass release gates",
+      "description": "Run the full quality gate, document limitations, and prepare a reproducible release.",
+      "status": "pending",
+      "dependsOn": [
+        "browser-qa"
+      ],
+      "requiredOutputs": [],
+      "acceptance": [
+        "Full gate passes",
+        "Known limitations are documented"
+      ],
+      "evidence": []
+    }
+  ]
+}

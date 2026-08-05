@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "type": "web-app",
+  "label": "Web application",
+  "stackPolicy": "Prefer React, TypeScript, and Vite for a new product application unless repository context requires another stack.",
+  "architectureRules": [
+    "Keep domain state outside presentation components.",
+    "Put network, storage, analytics, and other side effects behind explicit adapters.",
+    "Model loading, empty, error, offline, and recovery states.",
+    "Use semantic DOM and keyboard-accessible interactions."
+  ],
+  "quickGates": ["lint", "typecheck", "unit"],
+  "fullGates": ["lint", "typecheck", "unit", "build", "e2e"],
+  "evidenceGates": ["browser", "accessibility"],
+  "maxParallel": 2
+}

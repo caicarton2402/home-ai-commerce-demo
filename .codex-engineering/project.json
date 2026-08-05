@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "name": "家居电商",
+  "type": "web-app",
+  "createdAt": "2026-08-04T06:40:33.120Z",
+  "stackPolicy": "Prefer React, TypeScript, and Vite for a new product application unless repository context requires another stack.",
+  "architectureRules": [
+    "Keep domain state outside presentation components.",
+    "Put network, storage, analytics, and other side effects behind explicit adapters.",
+    "Model loading, empty, error, offline, and recovery states.",
+    "Use semantic DOM and keyboard-accessible interactions."
+  ],
+  "commands": {
+    "install": null,
+    "dev": "START_DEMO.cmd",
+    "lint": "tools\\lint.cmd",
+    "typecheck": "tools\\node-runtime.cmd tools\\validate-app.mjs",
+    "unit": "tools\\node-runtime.cmd tests\\store.test.mjs",
+    "build": "tools\\node-runtime.cmd tools\\build-check.mjs",
+    "e2e": "tools\\node-runtime.cmd tools\\smoke.mjs"
+  },
+  "quality": {
+    "quick": [
+      "lint",
+      "typecheck",
+      "unit"
+    ],
+    "full": [
+      "lint",
+      "typecheck",
+      "unit",
+      "build",
+      "e2e"
+    ],
+    "evidence": [
+      "browser",
+      "accessibility"
+    ]
+  }
+}

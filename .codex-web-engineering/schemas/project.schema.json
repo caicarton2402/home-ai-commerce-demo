@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.codex/project.schema.json",
+  "title": "Codex Web Engineering Project",
+  "type": "object",
+  "required": ["schemaVersion", "name", "type", "commands", "quality"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "type": { "enum": ["web-app", "web-game-2d", "web-game-3d"] },
+    "stackPolicy": { "type": "string" },
+    "commands": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "quality": {
+      "type": "object",
+      "required": ["quick", "full", "evidence"],
+      "properties": {
+        "quick": { "type": "array", "items": { "type": "string" } },
+        "full": { "type": "array", "items": { "type": "string" } },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

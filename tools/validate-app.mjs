@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import vm from "node:vm";
+
+const storage = new Map();
+const elements = new Map();
+function element(id) {
+  if (!elements.has(id)) elements.set(id, { id, innerHTML: "", appendChild() {}, querySelector() { return null; } });
+  return elements.get(id);
+}
+const document = {
+  title: "",
+  documentElement: { lang: "zh-CN" },
+  getElementById: element,
+  addEventListener() {},
+  createElement() { return { className: "", innerHTML: "", textContent: "", remove() {} }; },
+  querySelector() { return null; }
+};
+const localStorage = {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: (key) => storage.delete(key)
+};
+const window = {
+  localStorage,
+  addEventListener() {},
+  scrollTo() {},
+  location: { hash: "" },
+  URL: { createObjectURL() { return "blob:demo"; }, revokeObjectURL() {} }
+};
+const context = {
+  window,
+  document,
+  localStorage,
+  location: window.location,
+  navigator: {},
+  URLSearchParams,
+  URL: window.URL,
+  Intl,
+  Date,
+  structuredClone,
+  setTimeout,
+  clearTimeout,
+  requestAnimationFrame(callback) { callback(); }
+};
+context.globalThis = context;
+vm.createContext(context);
+for (const file of ["data.js", "i18n.js", "store.js", "app.js"]) {
+  vm.runInContext(fs.readFileSync(file, "utf8"), context, { filename: file });
+}
+
+const appData = context.window.HomeData;
+if (!appData || !Array.isArray(appData.routes) || appData.routes.length < 40) throw new Error("Complete route catalog is missing");
+if (JSON.stringify(Object.keys(appData.translations).sort()) !== JSON.stringify(["en", "ru", "zh"])) throw new Error("Supported locales must be zh, en, and ru");
+if (!context.window.HomeI18n) throw new Error("HomeI18n is missing");
+if (typeof context.window.HomeStore?.create !== "function") throw new Error("HomeStore.create is missing");
+const declared = new Set(appData.routes.filter((route) => route !== "login"));
+const rendered = new Set(context.window.__HomeApp?.routeNames || []);
+const missing = [...declared].filter((route) => !rendered.has(route));
+const unknown = [...rendered].filter((route) => !declared.has(route));
+if (missing.length) throw new Error(`Routes without renderers: ${missing.join(", ")}`);
+if (unknown.length) throw new Error(`Renderers without routes: ${unknown.join(", ")}`);
+for (const role of ["consumer", "designer", "merchant", "agent", "ops"]) {
+  const home = context.window.__HomeApp.roleHomes[role];
+  if (!declared.has(home)) throw new Error(`Invalid home route for ${role}: ${home}`);
+}
+for (const route of rendered) {
+  const html = context.window.__HomeApp.renderRoute(route);
+  if (typeof html !== "string" || html.length < 80) throw new Error(`Renderer produced insufficient output: ${route}`);
+  if (/\bundefined\b|\bNaN\b/.test(html)) throw new Error(`Renderer contains invalid output: ${route}`);
+}
+for (const locale of ["en", "ru"]) {
+  context.window.HomeI18n.resetDiagnostics(locale);
+  for (const route of rendered) {
+    const html = context.window.__HomeApp.renderRoute(route, "", locale);
+    if (/[\u3400-\u9fff]/.test(html)) throw new Error(`${locale} renderer still contains CJK content: ${route}`);
+  }
+  const untranslated = context.window.HomeI18n.getMissing(locale);
+  if (untranslated.length) throw new Error(`${locale} missing translations: ${untranslated.join(" | ")}`);
+}
+
+const assets = new Set();
+for (const designer of appData.designers) {
+  if (!designer.image) throw new Error(`Designer portrait is missing: ${designer.id}`);
+}
+for (const collection of [appData.cases, appData.products, appData.designers, appData.dashboard.reviewQueue]) {
+  for (const item of collection) if (item.image) assets.add(item.image);
+}
+const assetPattern = /assets\/[A-Za-z0-9_./-]+\.(?:webp|png|jpe?g|avif|svg)/gi;
+for (const file of ["data.js", "app.js"]) {
+  for (const asset of fs.readFileSync(file, "utf8").match(assetPattern) || []) assets.add(asset);
+}
+for (const asset of assets) {
+  if (/\/generated\/|\.svg$/i.test(asset)) throw new Error(`Placeholder media is still referenced: ${asset}`);
+  if (!/\.(?:webp|png|jpe?g|avif)$/i.test(asset)) throw new Error(`Referenced media is not a raster asset: ${asset}`);
+  if (!fs.existsSync(asset)) throw new Error(`Referenced asset is missing: ${asset}`);
+  const bytes = fs.readFileSync(asset);
+  if (asset.endsWith(".webp") && (bytes.subarray(0, 4).toString() !== "RIFF" || bytes.subarray(8, 12).toString() !== "WEBP")) {
+    throw new Error(`Invalid WebP signature: ${asset}`);
+  }
+}
+if (!element("app").innerHTML.includes("NOMAD HOME")) throw new Error("Application did not render the login shell");
+process.stdout.write(`VALIDATE PASS: ${appData.routes.length} routes, ${rendered.size} rendered pages, ${assets.size} referenced assets\n`);

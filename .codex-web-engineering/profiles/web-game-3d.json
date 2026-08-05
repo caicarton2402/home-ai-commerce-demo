@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "type": "web-game-3d",
+  "label": "3D browser game",
+  "stackPolicy": "Prefer Three.js, TypeScript, and Vite; use React Three Fiber when the scene is hosted by a React product surface.",
+  "architectureRules": [
+    "Simulation state is independent from Three.js or React Three Fiber objects.",
+    "Define units, axes, origins, pivots, collision proxies, LOD, and lighting policy before asset integration.",
+    "Ship GLB or glTF 2.0 assets with explicit size and draw-call budgets.",
+    "Use DOM overlays for menus, settings, text-heavy HUD, and accessible controls by default."
+  ],
+  "quickGates": ["lint", "typecheck", "unit"],
+  "fullGates": ["lint", "typecheck", "unit", "build", "e2e"],
+  "evidenceGates": ["browser", "playtest", "performance", "touch"],
+  "maxParallel": 3
+}

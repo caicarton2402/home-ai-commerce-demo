@@ -1,0 +1,14 @@
+{
+  "name": "home-ai-commerce-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Central Asia home design and building-material commerce interactive HTML demo",
+  "scripts": {
+    "dev": "tools\\python-runtime.cmd tools\\launch.py",
+    "lint": "tools\\lint.cmd",
+    "typecheck": "tools\\node-runtime.cmd tools\\validate-app.mjs",
+    "test": "tools\\node-runtime.cmd tests\\store.test.mjs",
+    "build": "tools\\node-runtime.cmd tools\\build-check.mjs",
+    "e2e": "tools\\node-runtime.cmd tools\\smoke.mjs"
+  }
+}

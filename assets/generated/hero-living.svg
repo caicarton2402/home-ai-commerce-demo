@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" role="img" aria-labelledby="t d">
+  <title id="t">Warm Central Asian contemporary living room</title><desc id="d">A warm greige living room with mountain windows, stone, walnut and a sculptural sofa.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dbe5e7"/><stop offset=".58" stop-color="#eee7dc"/><stop offset="1" stop-color="#c9b8a4"/></linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4efe8"/><stop offset="1" stop-color="#d5c7b8"/></linearGradient>
+    <linearGradient id="sofa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eee8df"/><stop offset="1" stop-color="#c6b5a3"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#3d342c" flood-opacity=".19"/></filter>
+  </defs>
+  <rect width="1440" height="900" fill="url(#wall)"/>
+  <rect x="88" y="64" width="760" height="480" rx="8" fill="#342f2b"/>
+  <rect x="102" y="78" width="732" height="452" fill="url(#sky)"/>
+  <path d="M102 416 252 300l78 52 118-120 96 98 132-135 158 184v151H102Z" fill="#9fa8a4" opacity=".74"/>
+  <path d="M102 455 265 348l89 56 103-89 94 63 128-102 155 131v123H102Z" fill="#c2bdb2"/>
+  <path d="M468 78v452M102 316h732" stroke="#4a4642" stroke-width="10" opacity=".72"/>
+  <rect x="930" y="60" width="390" height="560" rx="24" fill="#b5a38f" opacity=".45"/>
+  <path d="M980 60v560M1060 60v560M1140 60v560M1220 60v560" stroke="#776657" stroke-width="22" opacity=".7"/>
+  <path d="M0 665 1440 610v290H0Z" fill="#9b806a"/>
+  <path d="m0 670 1440-54" stroke="#d2bdab" stroke-width="8" opacity=".45"/>
+  <ellipse cx="710" cy="760" rx="470" ry="95" fill="#d8c9b9" opacity=".75"/>
+  <g filter="url(#shadow)">
+    <path d="M300 570c0-61 50-111 111-111h438c66 0 120 54 120 120v146H300Z" fill="url(#sofa)"/>
+    <rect x="260" y="548" width="150" height="180" rx="62" fill="#d7cabd"/>
+    <rect x="858" y="548" width="160" height="180" rx="62" fill="#c8b7a6"/>
+    <rect x="410" y="512" width="195" height="134" rx="52" fill="#e8dfd5"/>
+    <rect x="612" y="505" width="210" height="141" rx="52" fill="#d9cbbd"/>
+  </g>
+  <g filter="url(#shadow)"><ellipse cx="650" cy="735" rx="150" ry="46" fill="#755e4e"/><rect x="625" y="735" width="50" height="72" rx="16" fill="#5e493c"/></g>
+  <path d="M1110 692c0-103 34-177 88-226 37 57 50 128 30 213Z" fill="#778d7d"/>
+  <path d="M1168 700c-5-122 18-209 78-269 34 72 32 168-16 268Z" fill="#8ba08d"/>
+  <rect x="1130" y="690" width="116" height="90" rx="22" fill="#b18e72"/>
+  <circle cx="1100" cy="168" r="34" fill="#f6ddad" opacity=".78"/><path d="M1100 203v184" stroke="#463f39" stroke-width="8"/>
+</svg>
